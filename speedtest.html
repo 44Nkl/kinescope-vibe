@@ -237,9 +237,9 @@
     text-align: center;
   }
   .metric-value {
-    font-size: 20px;
+    font-size: 26px;
     font-weight: 500;
-    letter-spacing: -0.2px;
+    letter-spacing: -0.3px;
   }
   .metric-unit {
     font-size: 11px;
@@ -610,6 +610,19 @@
     poor:      { cls: "callout-red",    text: "<strong>Слабая связь.</strong> Высок риск обрывов и заморозок — трансляцию или звонок лучше отложить." }
   };
 
+  // ── Rating by download (incoming) speed — what the connection is good for ──
+  var RATING_LABELS = {
+    surf:  "Для сёрфинга",
+    video: "Для видео 720p",
+    calls: "Для звонков и эфиров"
+  };
+  function classifyRating(dl) {
+    dl = Number(dl) || 0;
+    if (dl >= 20) return "calls";
+    if (dl >= 5) return "video";
+    return "surf";
+  }
+
   // ── Speedtest setup ──
   var s = new Speedtest();
   s.setParameter("test_order", "IP_P_D_U");
@@ -720,6 +733,12 @@
         setStep(4, ["0", "2", "1", "3"]);
         showVerdict(lastData);
         els.comment.textContent = "";
+
+        var dl = Number(lastData.dlStatus) || 0;
+        animateNumber(els.gaugeValue, dl);
+        els.gaugeUnit.textContent = "Мбит/с";
+        els.gaugeLabel.textContent = RATING_LABELS[classifyRating(dl)];
+        els.gauge.style.setProperty("--pct", speedToPct(dl));
       }
     };
     s.start();

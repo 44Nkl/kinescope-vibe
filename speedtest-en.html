@@ -293,9 +293,9 @@
     text-align: center;
   }
   .metric-value {
-    font-size: 20px;
+    font-size: 26px;
     font-weight: 500;
-    letter-spacing: -0.2px;
+    letter-spacing: -0.3px;
   }
   .metric-unit {
     font-size: 11px;
@@ -548,6 +548,7 @@
       comment_ul: "Measuring upload speed — this determines how stable your stream will be.",
       comment_abort: "Test stopped.",
       metric_ping: "Ping", metric_jitter: "Jitter", metric_download: "Download", metric_upload: "Upload",
+      rating_surf: "Good for browsing", rating_video: "Good for 720p video", rating_calls: "Good for calls & streaming",
       verdict_excellent: "<strong>Excellent connection.</strong> Handles a live Full HD stream and video calls without issues.",
       verdict_good: "<strong>Good connection.</strong> Enough for an HD stream and stable video calls.",
       verdict_warning: "<strong>Unstable connection.</strong> For streaming, drop to SD — calls may lag or freeze.",
@@ -578,6 +579,7 @@
       comment_ul: "We meten de uploadsnelheid — dit bepaalt hoe stabiel uw stream zal zijn.",
       comment_abort: "Test gestopt.",
       metric_ping: "Ping", metric_jitter: "Jitter", metric_download: "Download", metric_upload: "Upload",
+      rating_surf: "Geschikt voor surfen", rating_video: "Geschikt voor 720p-video", rating_calls: "Geschikt voor bellen & streamen",
       verdict_excellent: "<strong>Uitstekende verbinding.</strong> Geschikt voor een live Full HD-stream en video-oproepen zonder problemen.",
       verdict_good: "<strong>Goede verbinding.</strong> Voldoende voor een HD-stream en stabiele video-oproepen.",
       verdict_warning: "<strong>Onstabiele verbinding.</strong> Ga voor streaming beter naar SD — gesprekken kunnen haperen of vastlopen.",
@@ -608,6 +610,7 @@
       comment_ul: "アップロード速度を測定しています — 配信の安定性に影響します。",
       comment_abort: "テストを停止しました。",
       metric_ping: "Ping", metric_jitter: "ジッター", metric_download: "ダウンロード", metric_upload: "アップロード",
+      rating_surf: "ネット閲覧向け", rating_video: "720p動画向け", rating_calls: "通話・配信向け",
       verdict_excellent: "<strong>非常に良好な接続です。</strong> フルHDでのライブ配信やビデオ通話も問題なく行えます。",
       verdict_good: "<strong>良好な接続です。</strong> HD配信や安定したビデオ通話に十分な品質です。",
       verdict_warning: "<strong>接続が不安定です。</strong> 配信はSD画質がおすすめです。通話が途切れる場合があります。",
@@ -638,6 +641,7 @@
       comment_ul: "Medindo a velocidade de upload — isso determina a estabilidade da sua transmissão.",
       comment_abort: "Teste interrompido.",
       metric_ping: "Ping", metric_jitter: "Jitter", metric_download: "Download", metric_upload: "Upload",
+      rating_surf: "Bom para navegação", rating_video: "Bom para vídeo 720p", rating_calls: "Bom para chamadas e transmissão",
       verdict_excellent: "<strong>Conexão excelente.</strong> Suporta transmissão em Full HD e chamadas de vídeo sem problemas.",
       verdict_good: "<strong>Boa conexão.</strong> Suficiente para transmissão em HD e chamadas de vídeo estáveis.",
       verdict_warning: "<strong>Conexão instável.</strong> Para transmitir, reduza para SD — as chamadas podem travar ou congelar.",
@@ -859,6 +863,14 @@
     return "poor";
   }
 
+  // ── Rating by download (incoming) speed — what the connection is good for ──
+  function classifyRating(dl) {
+    dl = Number(dl) || 0;
+    if (dl >= 20) return "calls";
+    if (dl >= 5) return "video";
+    return "surf";
+  }
+
   // ── Speedtest setup ──
   var s = new Speedtest();
   s.setParameter("test_order", "IP_P_D_U");
@@ -873,6 +885,7 @@
   var lastGaugePhase = null;
   var uiPhase = "idle"; // idle | start | ping | dl | ul | done | aborted
   var verdictTier = null;
+  var ratingTier = null;
   var lastGaugeLabelKey = "gauge_ready";
   var lastGaugeUnitKey = "unit_mbps";
 
@@ -900,8 +913,13 @@
       setGaugeUnit("unit_mbps");
     } else if (uiPhase === "done") {
       els.comment.textContent = "";
-      els.gaugeLabel.textContent = t(lastGaugeLabelKey);
-      els.gaugeUnit.textContent = t(lastGaugeUnitKey);
+      if (ratingTier) {
+        setGaugeLabel("rating_" + ratingTier);
+        setGaugeUnit("unit_mbps");
+      } else {
+        els.gaugeLabel.textContent = t(lastGaugeLabelKey);
+        els.gaugeUnit.textContent = t(lastGaugeUnitKey);
+      }
     } else if (uiPhase === "aborted") {
       els.comment.textContent = t("comment_abort");
       els.gaugeLabel.textContent = t(lastGaugeLabelKey);
@@ -916,6 +934,7 @@
     lastGaugePhase = null;
     uiPhase = "idle";
     verdictTier = null;
+    ratingTier = null;
     resetNumber(els.mPing);
     resetNumber(els.mJitter);
     resetNumber(els.mDown);
@@ -1007,6 +1026,11 @@
         uiPhase = "done";
         setStep(4, ["0", "2", "1", "3"]);
         showVerdict(lastData);
+
+        var dl = Number(lastData.dlStatus) || 0;
+        ratingTier = classifyRating(dl);
+        animateNumber(els.gaugeValue, dl);
+        els.gauge.style.setProperty("--pct", speedToPct(dl));
         renderPhaseText();
       }
     };

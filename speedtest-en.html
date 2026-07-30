@@ -193,6 +193,10 @@
     0%, 100% { box-shadow: 0 0 0 0 rgba(107,97,252,.0); }
     50%      { box-shadow: 0 0 0 8px rgba(107,97,252,.06); }
   }
+  /* On completion the ring becomes a flat rating-color badge instead of a percentage fill */
+  .gauge.done.tier-surf  { background: #E2574C; }
+  .gauge.done.tier-video { background: #F5A623; }
+  .gauge.done.tier-calls { background: #2FAE68; }
   .gauge-inner {
     width: 178px;
     height: 178px;
@@ -221,7 +225,20 @@
     font-weight: 500;
     color: var(--accent);
     margin-top: 10px;
+    transition: font-size .2s ease, color .2s ease;
   }
+  /* Done: hide the raw number, the rating text becomes the centerpiece */
+  .gauge.done .gauge-value,
+  .gauge.done .gauge-unit { display: none; }
+  .gauge.done .gauge-label {
+    font-size: 20px;
+    line-height: 1.3;
+    margin-top: 0;
+    padding: 0 22px;
+  }
+  .gauge.done.tier-surf  .gauge-label { color: #7A1F1F; }
+  .gauge.done.tier-video .gauge-label { color: #7C3A0A; }
+  .gauge.done.tier-calls .gauge-label { color: #0A5C35; }
 
   /* ── Comment ── */
   .comment {
@@ -540,7 +557,7 @@
       step_ip: "IP", step_ping: "Ping", step_dl: "Download", step_ul: "Upload",
       gauge_ready: "Ready to test", gauge_latency: "Latency",
       unit_mbps: "Mbps", unit_ms: "ms",
-      btn_start: "Start Test", btn_stop: "Stop",
+      btn_start: "Start Test", btn_stop: "Stop", btn_repeat: "Repeat Test",
       comment_idle: "Click “Start Test” to measure your connection's speed and stability.",
       comment_start: "Detecting your network environment…",
       comment_dl: "Measuring download speed — this affects the quality of incoming video.",
@@ -571,7 +588,7 @@
       step_ip: "IP", step_ping: "Ping", step_dl: "Download", step_ul: "Upload",
       gauge_ready: "Klaar om te testen", gauge_latency: "Latency",
       unit_mbps: "Mbps", unit_ms: "ms",
-      btn_start: "Start test", btn_stop: "Stoppen",
+      btn_start: "Start test", btn_stop: "Stoppen", btn_repeat: "Test herhalen",
       comment_idle: "Klik op “Start test” om de snelheid en stabiliteit van uw verbinding te meten.",
       comment_start: "We bepalen uw netwerkomgeving…",
       comment_dl: "We meten de downloadsnelheid — dit beïnvloedt de kwaliteit van binnenkomende video.",
@@ -602,7 +619,7 @@
       step_ip: "IP", step_ping: "Ping", step_dl: "ダウンロード", step_ul: "アップロード",
       gauge_ready: "テストの準備ができました", gauge_latency: "遅延",
       unit_mbps: "Mbps", unit_ms: "ms",
-      btn_start: "テストを開始", btn_stop: "停止",
+      btn_start: "テストを開始", btn_stop: "停止", btn_repeat: "テストをやり直す",
       comment_idle: "「テストを開始」をクリックすると、接続の速度と安定性を測定します。",
       comment_start: "ネットワーク環境を確認しています…",
       comment_dl: "ダウンロード速度を測定しています — 受信する映像の品質に影響します。",
@@ -633,7 +650,7 @@
       step_ip: "IP", step_ping: "Ping", step_dl: "Download", step_ul: "Upload",
       gauge_ready: "Pronto para testar", gauge_latency: "Latência",
       unit_mbps: "Mbps", unit_ms: "ms",
-      btn_start: "Iniciar teste", btn_stop: "Parar",
+      btn_start: "Iniciar teste", btn_stop: "Parar", btn_repeat: "Repetir teste",
       comment_idle: "Clique em “Iniciar teste” para medir a velocidade e a estabilidade da sua conexão.",
       comment_start: "Identificando seu ambiente de rede…",
       comment_dl: "Medindo a velocidade de download — isso afeta a qualidade do vídeo recebido.",
@@ -743,7 +760,7 @@
     for (var i = 0; i < nodes.length; i++) {
       nodes[i].textContent = t(nodes[i].getAttribute("data-i18n"));
     }
-    els.startBtn.textContent = running ? t("btn_stop") : t("btn_start");
+    els.startBtn.textContent = running ? t("btn_stop") : (ratingTier ? t("btn_repeat") : t("btn_start"));
     renderPhaseText();
     if (verdictTier) renderVerdict();
   }
@@ -927,10 +944,24 @@
     }
   }
 
+  function setStartBtnState(state) {
+    els.startBtn.classList.remove("btn-primary", "btn-secondary", "running");
+    if (state === "running") {
+      els.startBtn.classList.add("btn-primary", "running");
+      els.startBtn.textContent = t("btn_stop");
+    } else if (state === "done") {
+      els.startBtn.classList.add("btn-secondary");
+      els.startBtn.textContent = t("btn_repeat");
+    } else {
+      els.startBtn.classList.add("btn-primary");
+      els.startBtn.textContent = t("btn_start");
+    }
+  }
+
   function resetUI() {
     resetNumber(els.gaugeValue);
     els.gauge.style.setProperty("--pct", 0);
-    els.gauge.classList.remove("running", "done");
+    els.gauge.classList.remove("running", "done", "tier-surf", "tier-video", "tier-calls");
     lastGaugePhase = null;
     uiPhase = "idle";
     verdictTier = null;
@@ -1001,8 +1032,7 @@
     if (running) {
       s.abort();
       running = false;
-      els.startBtn.textContent = t("btn_start");
-      els.startBtn.classList.remove("running");
+      setStartBtnState("idle");
       els.gauge.classList.remove("running");
       uiPhase = "aborted";
       renderPhaseText();
@@ -1011,27 +1041,24 @@
 
     resetUI();
     running = true;
-    els.startBtn.textContent = t("btn_stop");
-    els.startBtn.classList.add("running");
+    setStartBtnState("running");
     fetchIpInfo();
 
     s.onupdate = updateFromData;
     s.onend = function (aborted) {
       running = false;
-      els.startBtn.textContent = t("btn_start");
-      els.startBtn.classList.remove("running");
       els.gauge.classList.remove("running");
       if (!aborted && lastData) {
-        els.gauge.classList.add("done");
+        var dl = Number(lastData.dlStatus) || 0;
+        ratingTier = classifyRating(dl);
+        els.gauge.classList.add("done", "tier-" + ratingTier);
         uiPhase = "done";
         setStep(4, ["0", "2", "1", "3"]);
         showVerdict(lastData);
-
-        var dl = Number(lastData.dlStatus) || 0;
-        ratingTier = classifyRating(dl);
-        animateNumber(els.gaugeValue, dl);
-        els.gauge.style.setProperty("--pct", speedToPct(dl));
         renderPhaseText();
+        setStartBtnState("done");
+      } else {
+        setStartBtnState("idle");
       }
     };
     s.start();

@@ -137,6 +137,10 @@
     0%, 100% { box-shadow: 0 0 0 0 rgba(107,97,252,.0); }
     50%      { box-shadow: 0 0 0 8px rgba(107,97,252,.06); }
   }
+  /* On completion the ring becomes a flat rating-color badge instead of a percentage fill */
+  .gauge.done.tier-surf  { background: #E2574C; }
+  .gauge.done.tier-video { background: #F5A623; }
+  .gauge.done.tier-calls { background: #2FAE68; }
   .gauge-inner {
     width: 178px;
     height: 178px;
@@ -165,7 +169,20 @@
     font-weight: 500;
     color: var(--accent);
     margin-top: 10px;
+    transition: font-size .2s ease, color .2s ease;
   }
+  /* Done: hide the raw number, the rating text becomes the centerpiece */
+  .gauge.done .gauge-value,
+  .gauge.done .gauge-unit { display: none; }
+  .gauge.done .gauge-label {
+    font-size: 20px;
+    line-height: 1.3;
+    margin-top: 0;
+    padding: 0 22px;
+  }
+  .gauge.done.tier-surf  .gauge-label { color: #7A1F1F; }
+  .gauge.done.tier-video .gauge-label { color: #7C3A0A; }
+  .gauge.done.tier-calls .gauge-label { color: #0A5C35; }
 
   /* ── Comment ── */
   .comment {
@@ -636,12 +653,26 @@
   var lastData = null;
   var lastGaugePhase = null;
 
+  function setStartBtnState(state) {
+    els.startBtn.classList.remove("btn-primary", "btn-secondary", "running");
+    if (state === "running") {
+      els.startBtn.classList.add("btn-primary", "running");
+      els.startBtn.textContent = "Остановить";
+    } else if (state === "done") {
+      els.startBtn.classList.add("btn-secondary");
+      els.startBtn.textContent = "Повторить тест";
+    } else {
+      els.startBtn.classList.add("btn-primary");
+      els.startBtn.textContent = "Начать проверку";
+    }
+  }
+
   function resetUI() {
     resetNumber(els.gaugeValue);
     els.gaugeUnit.textContent = "Мбит/с";
     els.gaugeLabel.textContent = "Готово к проверке";
     els.gauge.style.setProperty("--pct", 0);
-    els.gauge.classList.remove("running", "done");
+    els.gauge.classList.remove("running", "done", "tier-surf", "tier-video", "tier-calls");
     lastGaugePhase = null;
     resetNumber(els.mPing);
     resetNumber(els.mJitter);
@@ -709,8 +740,7 @@
     if (running) {
       s.abort();
       running = false;
-      els.startBtn.textContent = "Начать проверку";
-      els.startBtn.classList.remove("running");
+      setStartBtnState("idle");
       els.gauge.classList.remove("running");
       els.comment.textContent = COMMENTS.abort;
       return;
@@ -718,27 +748,24 @@
 
     resetUI();
     running = true;
-    els.startBtn.textContent = "Остановить";
-    els.startBtn.classList.add("running");
+    setStartBtnState("running");
     fetchIpInfo();
 
     s.onupdate = updateFromData;
     s.onend = function (aborted) {
       running = false;
-      els.startBtn.textContent = "Начать проверку";
-      els.startBtn.classList.remove("running");
       els.gauge.classList.remove("running");
       if (!aborted && lastData) {
-        els.gauge.classList.add("done");
+        var dl = Number(lastData.dlStatus) || 0;
+        var tier = classifyRating(dl);
+        els.gauge.classList.add("done", "tier-" + tier);
+        els.gaugeLabel.textContent = RATING_LABELS[tier];
         setStep(4, ["0", "2", "1", "3"]);
         showVerdict(lastData);
         els.comment.textContent = "";
-
-        var dl = Number(lastData.dlStatus) || 0;
-        animateNumber(els.gaugeValue, dl);
-        els.gaugeUnit.textContent = "Мбит/с";
-        els.gaugeLabel.textContent = RATING_LABELS[classifyRating(dl)];
-        els.gauge.style.setProperty("--pct", speedToPct(dl));
+        setStartBtnState("done");
+      } else {
+        setStartBtnState("idle");
       }
     };
     s.start();

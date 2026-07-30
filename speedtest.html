@@ -385,7 +385,7 @@
     <div class="gauge-wrap">
       <div class="gauge" id="gauge" style="--pct:0">
         <div class="gauge-inner">
-          <div class="gauge-value" id="gaugeValue">—</div>
+          <div class="gauge-value" id="gaugeValue">00</div>
           <div class="gauge-unit" id="gaugeUnit">Мбит/с</div>
           <div class="gauge-label" id="gaugeLabel">Готово к проверке</div>
         </div>
@@ -400,22 +400,22 @@
   <!-- Metrics -->
   <div class="metrics-grid">
     <div class="metric-tile">
-      <div class="metric-value" id="mPing">—</div>
+      <div class="metric-value" id="mPing">00</div>
       <div class="metric-unit">мс</div>
       <div class="metric-label">Пинг</div>
     </div>
     <div class="metric-tile">
-      <div class="metric-value" id="mJitter">—</div>
+      <div class="metric-value" id="mJitter">00</div>
       <div class="metric-unit">мс</div>
       <div class="metric-label">Джиттер</div>
     </div>
     <div class="metric-tile">
-      <div class="metric-value" id="mDown">—</div>
+      <div class="metric-value" id="mDown">00</div>
       <div class="metric-unit">Мбит/с</div>
       <div class="metric-label">Скачивание</div>
     </div>
     <div class="metric-tile">
-      <div class="metric-value" id="mUp">—</div>
+      <div class="metric-value" id="mUp">00</div>
       <div class="metric-unit">Мбит/с</div>
       <div class="metric-label">Отправка</div>
     </div>
@@ -523,7 +523,7 @@
     var prev = animState.get(el);
     if (prev && prev.raf) cancelAnimationFrame(prev.raf);
     animState.delete(el);
-    el.textContent = "—";
+    el.textContent = "00";
   }
   function setMetric(el, value) {
     if (value > 0) animateNumber(el, value);

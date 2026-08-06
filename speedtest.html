@@ -569,13 +569,11 @@
   }
 
   // ── Connection type ──
-  // navigator.connection.type — фактическая физическая среда (wifi/ethernet/cellular/...),
-  // но браузеры почти никогда её не отдают на десктопе.
+  // navigator.connection.type — фактическая физическая среда (wifi/ethernet/cellular/...).
   // navigator.connection.effectiveType — НЕ тип сети, а эвристическая оценка скорости
-  // ("slow-2g".."4g") по замеренной задержке/пропускной способности. "4g" здесь означает
-  // «быстро, как в 4G», а не «вы подключены через мобильную сеть» — отсюда и путаница,
-  // когда «4g» показывается на Wi-Fi/Ethernet/VPN. Показываем type в приоритете, а если
-  // его нет — явно помечаем effectiveType как оценку скорости, а не тип соединения.
+  // ("slow-2g".."4g"), из-за которой "4g" вводяще показывался на Wi-Fi/Ethernet/VPN.
+  // Показываем только реальный type — если браузер его не отдаёт, честно ставим «—»,
+  // без подмены оценкой скорости.
   var CONN_TYPE_LABELS = {
     wifi: "Wi-Fi",
     ethernet: "Ethernet",
@@ -585,17 +583,9 @@
     other: "Другое",
     none: "Нет соединения"
   };
-  var CONN_ESTIMATE_LABELS = {
-    "slow-2g": "≈2G (оценка скорости)",
-    "2g":      "≈2G (оценка скорости)",
-    "3g":      "≈3G (оценка скорости)",
-    "4g":      "≈4G (оценка скорости)"
-  };
   function detectConnectionLabel() {
     var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-    if (!conn) return "—";
-    if (conn.type && CONN_TYPE_LABELS[conn.type]) return CONN_TYPE_LABELS[conn.type];
-    if (conn.effectiveType && CONN_ESTIMATE_LABELS[conn.effectiveType]) return CONN_ESTIMATE_LABELS[conn.effectiveType];
+    if (conn && conn.type && CONN_TYPE_LABELS[conn.type]) return CONN_TYPE_LABELS[conn.type];
     return "—";
   }
 

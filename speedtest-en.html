@@ -353,6 +353,44 @@
     color: #7A1F1F;
   }
 
+  /* ── Checklist (verdict breakdown) ── */
+  .verdict-title {
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+  .checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .check-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+  .check-good { background: #2FAE68; }
+  .check-warn { background: #F5A623; }
+  .check-poor { background: #E2574C; }
+
+  /* ── Compare to last check-in ── */
+  .compare-row {
+    display: none;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-sec);
+  }
+  .compare-row.visible { display: block; }
+  .compare-up   { color: #0A5C35; font-weight: 500; }
+  .compare-down { color: #7A1F1F; font-weight: 500; }
+
   /* ── System info ── */
   .sysinfo-card {
     display: flex;
@@ -507,6 +545,7 @@
 
   <!-- Verdict -->
   <div class="callout" id="verdict"></div>
+  <div class="compare-row" id="compareRow"></div>
 
   <!-- System info -->
   <div class="card sysinfo-card">
@@ -566,10 +605,19 @@
       comment_abort: "Test stopped.",
       metric_ping: "Ping", metric_jitter: "Jitter", metric_download: "Download", metric_upload: "Upload",
       rating_surf: "Good for browsing", rating_video: "Good for 720p video", rating_calls: "Good for calls & streaming",
-      verdict_excellent: "<strong>Excellent connection.</strong> Handles a live Full HD stream and video calls without issues.",
-      verdict_good: "<strong>Good connection.</strong> Enough for an HD stream and stable video calls.",
-      verdict_warning: "<strong>Unstable connection.</strong> For streaming, drop to SD — calls may lag or freeze.",
-      verdict_poor: "<strong>Weak connection.</strong> High risk of drops and freezes — better to postpone the stream or call.",
+      check_ping_good: "Latency {v} ms — calls will be smooth",
+      check_ping_warn: "Latency {v} ms — expect occasional lag",
+      check_ping_poor: "Latency {v} ms — calls may lag noticeably",
+      check_jitter_good: "Jitter {v} ms — connection is stable",
+      check_jitter_warn: "Jitter {v} ms — expect brief freezes",
+      check_jitter_poor: "Jitter {v} ms — the call may break up",
+      check_upload_good: "Upload {v} Mbps — enough for an HD stream",
+      check_upload_warn: "Upload {v} Mbps — only enough for SD",
+      check_upload_poor: "Upload {v} Mbps — not quite enough for a stable stream",
+      verdict_title_good: "Ready for calls & streaming",
+      verdict_title_warn: "Mostly fine, with some caveats",
+      verdict_title_poor: "Not ready for calls & streaming",
+      compare_last: "Last check", compare_download: "download", compare_upload: "upload",
       sysinfo_title: "About your connection",
       sysinfo_ip: "IP address", sysinfo_provider: "Provider", sysinfo_city: "City / Region",
       sysinfo_browser: "Browser", sysinfo_os: "Operating system", sysinfo_screen: "Screen resolution", sysinfo_conn: "Connection type",
@@ -598,10 +646,19 @@
       comment_abort: "Test gestopt.",
       metric_ping: "Ping", metric_jitter: "Jitter", metric_download: "Download", metric_upload: "Upload",
       rating_surf: "Geschikt voor surfen", rating_video: "Geschikt voor 720p-video", rating_calls: "Geschikt voor bellen & streamen",
-      verdict_excellent: "<strong>Uitstekende verbinding.</strong> Geschikt voor een live Full HD-stream en video-oproepen zonder problemen.",
-      verdict_good: "<strong>Goede verbinding.</strong> Voldoende voor een HD-stream en stabiele video-oproepen.",
-      verdict_warning: "<strong>Onstabiele verbinding.</strong> Ga voor streaming beter naar SD — gesprekken kunnen haperen of vastlopen.",
-      verdict_poor: "<strong>Zwakke verbinding.</strong> Grote kans op onderbrekingen en vastlopers — stel de stream of het gesprek beter uit.",
+      check_ping_good: "Latency {v} ms — gesprekken verlopen soepel",
+      check_ping_warn: "Latency {v} ms — kans op af en toe haperen",
+      check_ping_poor: "Latency {v} ms — gesprekken kunnen merkbaar haperen",
+      check_jitter_good: "Jitter {v} ms — verbinding is stabiel",
+      check_jitter_warn: "Jitter {v} ms — kans op korte bevriezingen",
+      check_jitter_poor: "Jitter {v} ms — het gesprek kan wegvallen",
+      check_upload_good: "Upload {v} Mbps — genoeg voor een HD-stream",
+      check_upload_warn: "Upload {v} Mbps — alleen genoeg voor SD",
+      check_upload_poor: "Upload {v} Mbps — net niet genoeg voor een stabiele stream",
+      verdict_title_good: "Klaar voor bellen & streamen",
+      verdict_title_warn: "Grotendeels prima, met wat kanttekeningen",
+      verdict_title_poor: "Nog niet klaar voor bellen & streamen",
+      compare_last: "Vorige test", compare_download: "download", compare_upload: "upload",
       sysinfo_title: "Over uw verbinding",
       sysinfo_ip: "IP-adres", sysinfo_provider: "Provider", sysinfo_city: "Stad / regio",
       sysinfo_browser: "Browser", sysinfo_os: "Besturingssysteem", sysinfo_screen: "Schermresolutie", sysinfo_conn: "Verbindingstype",
@@ -630,10 +687,19 @@
       comment_abort: "テストを停止しました。",
       metric_ping: "Ping", metric_jitter: "ジッター", metric_download: "ダウンロード", metric_upload: "アップロード",
       rating_surf: "ネット閲覧向け", rating_video: "720p動画向け", rating_calls: "通話・配信向け",
-      verdict_excellent: "<strong>非常に良好な接続です。</strong> フルHDでのライブ配信やビデオ通話も問題なく行えます。",
-      verdict_good: "<strong>良好な接続です。</strong> HD配信や安定したビデオ通話に十分な品質です。",
-      verdict_warning: "<strong>接続が不安定です。</strong> 配信はSD画質がおすすめです。通話が途切れる場合があります。",
-      verdict_poor: "<strong>接続が弱いです。</strong> 切断やフリーズのリスクが高いため、配信や通話は延期をおすすめします。",
+      check_ping_good: "遅延 {v} ms — 通話はスムーズです",
+      check_ping_warn: "遅延 {v} ms — たまに引っかかることがあります",
+      check_ping_poor: "遅延 {v} ms — 通話が目立って遅れる可能性があります",
+      check_jitter_good: "ジッター {v} ms — 接続は安定しています",
+      check_jitter_warn: "ジッター {v} ms — 一瞬フリーズすることがあります",
+      check_jitter_poor: "ジッター {v} ms — 通話が途切れる可能性があります",
+      check_upload_good: "アップロード {v} Mbps — HD配信に十分です",
+      check_upload_warn: "アップロード {v} Mbps — SD画質分のみ十分です",
+      check_upload_poor: "アップロード {v} Mbps — 安定した配信にはやや不足です",
+      verdict_title_good: "通話・配信の準備万端です",
+      verdict_title_warn: "おおむね良好ですが注意点があります",
+      verdict_title_poor: "通話・配信の準備がまだ整っていません",
+      compare_last: "前回のテスト", compare_download: "ダウンロード", compare_upload: "アップロード",
       sysinfo_title: "接続情報",
       sysinfo_ip: "IPアドレス", sysinfo_provider: "プロバイダー", sysinfo_city: "都市 / 地域",
       sysinfo_browser: "ブラウザ", sysinfo_os: "OS", sysinfo_screen: "画面解像度", sysinfo_conn: "接続タイプ",
@@ -662,10 +728,19 @@
       comment_abort: "Teste interrompido.",
       metric_ping: "Ping", metric_jitter: "Jitter", metric_download: "Download", metric_upload: "Upload",
       rating_surf: "Bom para navegação", rating_video: "Bom para vídeo 720p", rating_calls: "Bom para chamadas e transmissão",
-      verdict_excellent: "<strong>Conexão excelente.</strong> Suporta transmissão em Full HD e chamadas de vídeo sem problemas.",
-      verdict_good: "<strong>Boa conexão.</strong> Suficiente para transmissão em HD e chamadas de vídeo estáveis.",
-      verdict_warning: "<strong>Conexão instável.</strong> Para transmitir, reduza para SD — as chamadas podem travar ou congelar.",
-      verdict_poor: "<strong>Conexão fraca.</strong> Alto risco de quedas e congelamentos — é melhor adiar a transmissão ou a chamada.",
+      check_ping_good: "Latência {v} ms — as chamadas serão tranquilas",
+      check_ping_warn: "Latência {v} ms — pode haver travamentos ocasionais",
+      check_ping_poor: "Latência {v} ms — as chamadas podem travar visivelmente",
+      check_jitter_good: "Jitter {v} ms — conexão estável",
+      check_jitter_warn: "Jitter {v} ms — pode haver congelamentos breves",
+      check_jitter_poor: "Jitter {v} ms — a chamada pode cair",
+      check_upload_good: "Upload {v} Mbps — suficiente para transmissão em HD",
+      check_upload_warn: "Upload {v} Mbps — suficiente apenas para SD",
+      check_upload_poor: "Upload {v} Mbps — meio insuficiente para uma transmissão estável",
+      verdict_title_good: "Pronto para chamadas e transmissão",
+      verdict_title_warn: "Tudo certo, com algumas ressalvas",
+      verdict_title_poor: "Ainda não está pronto para chamadas e transmissão",
+      compare_last: "Último teste", compare_download: "download", compare_upload: "upload",
       sysinfo_title: "Sobre sua conexão",
       sysinfo_ip: "Endereço IP", sysinfo_provider: "Provedor", sysinfo_city: "Cidade / Região",
       sysinfo_browser: "Navegador", sysinfo_os: "Sistema operacional", sysinfo_screen: "Resolução de tela", sysinfo_conn: "Tipo de conexão",
@@ -680,12 +755,8 @@
     }
   };
 
-  var VERDICT_CLASS = {
-    excellent: "callout-green",
-    good: "callout-green",
-    warning: "callout-orange",
-    poor: "callout-red"
-  };
+  var VERDICT_CLASS = { good: "callout-green", warn: "callout-orange", poor: "callout-red" };
+  var STATUS_RANK = { good: 0, warn: 1, poor: 2 };
 
   var SUPPORTED = LANGS.map(function (l) { return l.code; });
   var currentLang = (function () {
@@ -711,6 +782,7 @@
     gaugeUnit:  document.getElementById("gaugeUnit"),
     gaugeLabel: document.getElementById("gaugeLabel"),
     verdict:    document.getElementById("verdict"),
+    compareRow: document.getElementById("compareRow"),
     mPing:      document.getElementById("mPing"),
     mJitter:    document.getElementById("mJitter"),
     mDown:      document.getElementById("mDown"),
@@ -767,6 +839,7 @@
     els.startBtn.textContent = running ? t("btn_stop") : (ratingTier ? t("btn_repeat") : t("btn_start"));
     renderPhaseText();
     if (verdictTier) renderVerdict();
+    refreshComparisonText();
     renderConnectionType();
   }
 
@@ -892,12 +965,36 @@
     });
   }
 
-  // ── Verdict logic (broadcast / call oriented) ──
-  function classify(dl, ul, ping, jitter) {
-    if (ul >= 8 && ping <= 60 && jitter <= 20) return "excellent";
-    if (ul >= 4 && ping <= 120 && jitter <= 40) return "good";
-    if (ul >= 1.5) return "warning";
-    return "poor";
+  // ── Verdict checklist (broadcast / call oriented) ──
+  // Each criterion is evaluated separately (Zoom-style pre-call diagnostics) instead of
+  // one blended sentence, so it's clear exactly what's holding the connection back.
+  function evalPing(v)   { if (v <= 60) return "good"; if (v <= 120) return "warn"; return "poor"; }
+  function evalJitter(v) { if (v <= 20) return "good"; if (v <= 40) return "warn"; return "poor"; }
+  function evalUpload(v) { if (v >= 8) return "good"; if (v >= 1.5) return "warn"; return "poor"; }
+
+  function buildChecklist(data) {
+    var ping = Number(data.pingStatus), jitter = Number(data.jitterStatus), ul = Number(data.ulStatus);
+    var rows = [
+      { key: "ping",   status: evalPing(ping),   v: ping },
+      { key: "jitter", status: evalJitter(jitter), v: jitter },
+      { key: "upload", status: evalUpload(ul),   v: ul }
+    ];
+    rows.forEach(function (r) {
+      r.text = t("check_" + r.key + "_" + r.status).replace("{v}", fmt(r.v));
+    });
+
+    var worst = "good";
+    rows.forEach(function (r) { if (STATUS_RANK[r.status] > STATUS_RANK[worst]) worst = r.status; });
+
+    var rowsHtml = rows.map(function (r) {
+      return '<div class="check-row"><span class="check-dot check-' + r.status + '"></span><span>' + r.text + "</span></div>";
+    }).join("");
+
+    return {
+      cls: VERDICT_CLASS[worst],
+      html: '<div class="verdict-title">' + t("verdict_title_" + worst) + "</div>" +
+            '<div class="checklist">' + rowsHtml + "</div>"
+    };
   }
 
   // ── Rating by download (incoming) speed — what the connection is good for ──
@@ -991,6 +1088,8 @@
     resetNumber(els.mDown);
     resetNumber(els.mUp);
     els.verdict.classList.remove("visible");
+    compareSnapshot = null;
+    els.compareRow.classList.remove("visible");
     renderPhaseText();
     setStep(-1, []);
   }
@@ -1039,13 +1138,51 @@
   }
 
   function renderVerdict() {
-    els.verdict.className = "callout visible " + VERDICT_CLASS[verdictTier];
-    els.verdict.innerHTML = t("verdict_" + verdictTier);
+    if (!lastData) return;
+    var result = buildChecklist(lastData);
+    verdictTier = result.cls;
+    els.verdict.className = "callout visible " + result.cls;
+    els.verdict.innerHTML = result.html;
   }
 
   function showVerdict(data) {
-    verdictTier = classify(Number(data.dlStatus), Number(data.ulStatus), Number(data.pingStatus), Number(data.jitterStatus));
     renderVerdict();
+  }
+
+  // ── Compare to last check-in (localStorage) ──
+  var HISTORY_KEY = "kinescope_speedtest_last";
+  function loadLastResult() {
+    try {
+      var raw = localStorage.getItem(HISTORY_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function saveLastResult(dl, ul) {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify({ ts: Date.now(), dl: dl, ul: ul })); } catch (e) {}
+  }
+  function pctDelta(cur, prev) {
+    if (!prev) return null;
+    return ((cur - prev) / prev) * 100;
+  }
+  function formatDelta(pct) {
+    if (pct === null || !isFinite(pct)) return "";
+    var rounded = Math.round(Math.abs(pct));
+    var cls = pct >= 0 ? "compare-up" : "compare-down";
+    var arrow = pct >= 0 ? "▲" : "▼";
+    return '<span class="' + cls + '">' + arrow + " " + rounded + "%</span>";
+  }
+  var compareSnapshot = null; // { prev: {ts,dl,ul}|null, dl, ul } — kept so language switches can re-render without re-reading localStorage (which gets overwritten right after)
+  function renderComparison(dl, ul) {
+    compareSnapshot = { prev: loadLastResult(), dl: dl, ul: ul };
+    refreshComparisonText();
+  }
+  function refreshComparisonText() {
+    if (!compareSnapshot || !compareSnapshot.prev) { els.compareRow.classList.remove("visible"); return; }
+    var prev = compareSnapshot.prev;
+    var dateStr = new Date(prev.ts).toLocaleString(LOCALE[currentLang] || "en-US", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    els.compareRow.innerHTML = t("compare_last") + " (" + dateStr + "): " + t("compare_download") + " " + formatDelta(pctDelta(compareSnapshot.dl, prev.dl)) +
+      " · " + t("compare_upload") + " " + formatDelta(pctDelta(compareSnapshot.ul, prev.ul));
+    els.compareRow.classList.add("visible");
   }
 
   function startStop() {
@@ -1070,11 +1207,14 @@
       els.gauge.classList.remove("running");
       if (!aborted && lastData) {
         var dl = Number(lastData.dlStatus) || 0;
+        var ul = Number(lastData.ulStatus) || 0;
         ratingTier = classifyRating(dl);
         els.gauge.classList.add("done", "tier-" + ratingTier);
         uiPhase = "done";
         setStep(4, ["0", "2", "1", "3"]);
         showVerdict(lastData);
+        renderComparison(dl, ul);
+        saveLastResult(dl, ul);
         renderPhaseText();
         setStartBtnState("done");
       } else {

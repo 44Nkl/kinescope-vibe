@@ -573,6 +573,8 @@
       sysinfo_title: "About your connection",
       sysinfo_ip: "IP address", sysinfo_provider: "Provider", sysinfo_city: "City / Region",
       sysinfo_browser: "Browser", sysinfo_os: "Operating system", sysinfo_screen: "Screen resolution", sysinfo_conn: "Connection type",
+      conn_wifi: "Wi-Fi", conn_ethernet: "Ethernet", conn_cellular: "Cellular", conn_bluetooth: "Bluetooth", conn_wimax: "WiMAX", conn_other: "Other", conn_none: "No connection",
+      conn_est_slow: "≈2G (speed estimate)", conn_est_medium: "≈3G (speed estimate)", conn_est_fast: "≈4G (speed estimate)",
       copy_btn: "Copy log for support", copy_done: "Copied ✓",
       support_text: "Still unstable? ", support_link: "Contact support →",
       footer_prefix: "Measured using ", footer_link: "LibreSpeed",
@@ -604,6 +606,8 @@
       sysinfo_title: "Over uw verbinding",
       sysinfo_ip: "IP-adres", sysinfo_provider: "Provider", sysinfo_city: "Stad / regio",
       sysinfo_browser: "Browser", sysinfo_os: "Besturingssysteem", sysinfo_screen: "Schermresolutie", sysinfo_conn: "Verbindingstype",
+      conn_wifi: "Wifi", conn_ethernet: "Ethernet", conn_cellular: "Mobiel netwerk", conn_bluetooth: "Bluetooth", conn_wimax: "WiMAX", conn_other: "Overig", conn_none: "Geen verbinding",
+      conn_est_slow: "≈2G (snelheidsschatting)", conn_est_medium: "≈3G (snelheidsschatting)", conn_est_fast: "≈4G (snelheidsschatting)",
       copy_btn: "Log kopiëren voor support", copy_done: "Gekopieerd ✓",
       support_text: "Nog steeds onstabiel? ", support_link: "Neem contact op met support →",
       footer_prefix: "Gemeten met ", footer_link: "LibreSpeed",
@@ -635,6 +639,8 @@
       sysinfo_title: "接続情報",
       sysinfo_ip: "IPアドレス", sysinfo_provider: "プロバイダー", sysinfo_city: "都市 / 地域",
       sysinfo_browser: "ブラウザ", sysinfo_os: "OS", sysinfo_screen: "画面解像度", sysinfo_conn: "接続タイプ",
+      conn_wifi: "Wi-Fi", conn_ethernet: "イーサネット", conn_cellular: "モバイル回線", conn_bluetooth: "Bluetooth", conn_wimax: "WiMAX", conn_other: "その他", conn_none: "接続なし",
+      conn_est_slow: "≈2G(速度の推定値)", conn_est_medium: "≈3G(速度の推定値)", conn_est_fast: "≈4G(速度の推定値)",
       copy_btn: "サポート用ログをコピー", copy_done: "コピーしました ✓",
       support_text: "それでも不安定な場合は ", support_link: "サポートに連絡 →",
       footer_prefix: "測定エンジン: ", footer_link: "LibreSpeed",
@@ -666,6 +672,8 @@
       sysinfo_title: "Sobre sua conexão",
       sysinfo_ip: "Endereço IP", sysinfo_provider: "Provedor", sysinfo_city: "Cidade / Região",
       sysinfo_browser: "Navegador", sysinfo_os: "Sistema operacional", sysinfo_screen: "Resolução de tela", sysinfo_conn: "Tipo de conexão",
+      conn_wifi: "Wi-Fi", conn_ethernet: "Ethernet", conn_cellular: "Rede celular", conn_bluetooth: "Bluetooth", conn_wimax: "WiMAX", conn_other: "Outro", conn_none: "Sem conexão",
+      conn_est_slow: "≈2G (estimativa de velocidade)", conn_est_medium: "≈3G (estimativa de velocidade)", conn_est_fast: "≈4G (estimativa de velocidade)",
       copy_btn: "Copiar registro para o suporte", copy_done: "Copiado ✓",
       support_text: "Ainda instável? ", support_link: "Fale com o suporte →",
       footer_prefix: "Medido com ", footer_link: "LibreSpeed",
@@ -763,6 +771,7 @@
     els.startBtn.textContent = running ? t("btn_stop") : (ratingTier ? t("btn_repeat") : t("btn_start"));
     renderPhaseText();
     if (verdictTier) renderVerdict();
+    renderConnectionType();
   }
 
   // ── Formatting helpers ──
@@ -837,6 +846,29 @@
     return { browser: browser, os: os };
   }
 
+  // ── Connection type ──
+  // navigator.connection.type is the actual physical medium (wifi/ethernet/cellular/...),
+  // but browsers almost never expose it on desktop.
+  // navigator.connection.effectiveType is NOT the network type — it's a heuristic speed
+  // estimate ("slow-2g".."4g") based on measured latency/bandwidth. "4g" here means
+  // "fast, like 4G", not "you're on a cellular network" — which is exactly why it shows
+  // up over Wi-Fi/Ethernet/VPN. We prefer the real type and, if unavailable, clearly
+  // label the effectiveType as a speed estimate rather than a connection type.
+  var CONN_TYPE_KEYS = {
+    wifi: "conn_wifi", ethernet: "conn_ethernet", cellular: "conn_cellular",
+    bluetooth: "conn_bluetooth", wimax: "conn_wimax", other: "conn_other", none: "conn_none"
+  };
+  var CONN_ESTIMATE_KEYS = {
+    "slow-2g": "conn_est_slow", "2g": "conn_est_slow", "3g": "conn_est_medium", "4g": "conn_est_fast"
+  };
+  function renderConnectionType() {
+    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (!conn) { els.sConn.textContent = "—"; return; }
+    if (conn.type && CONN_TYPE_KEYS[conn.type]) { els.sConn.textContent = t(CONN_TYPE_KEYS[conn.type]); return; }
+    if (conn.effectiveType && CONN_ESTIMATE_KEYS[conn.effectiveType]) { els.sConn.textContent = t(CONN_ESTIMATE_KEYS[conn.effectiveType]); return; }
+    els.sConn.textContent = "—";
+  }
+
   function fillSystemInfo() {
     var env = detectEnv();
     els.sBrowser.textContent = env.browser;
@@ -845,8 +877,7 @@
     var physW = Math.round(screen.width * dpr);
     var physH = Math.round(screen.height * dpr);
     els.sScreen.textContent = physW + " × " + physH + " px" + (dpr !== 1 ? " (" + dpr + "x)" : "");
-    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-    els.sConn.textContent = conn && (conn.effectiveType || conn.type) ? (conn.effectiveType || conn.type) : "—";
+    renderConnectionType();
   }
 
   function fetchIpInfo() {
